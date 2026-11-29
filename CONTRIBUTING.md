@@ -32,7 +32,7 @@ Thank you for contributing to CLIQ! We welcome contributions that maintain our h
 
 ## 3. Pull Request Process
 
-1. Create a feature branch from `main`.
+1. Create a feature branch from the default branch (`first`).
 2. Ensure backend tests pass: `pytest`
 3. Ensure frontend builds cleanly: `npm run build`
 4. Submit PR with detailed explanation of changes and test evidence.

@@ -6,23 +6,33 @@ The CLIQ testing harness covers unit, integration, deterministic calculation, se
 
 ## 1. Test Suite Organization
 
+The suite collects **75 tests** (`pytest --collect-only -q`). Run everything with `cd backend && pytest -q`.
+
 ```text
 backend/tests/
-├── unit/
-│   ├── test_reward_engine.py      # Precision Decimal math, exclusions, caps, tiering
-│   ├── test_explainability.py     # Breakdown generation
-│   ├── test_financial_health.py   # Subscription and breakeven algorithms
-│   └── test_document_parser.py    # PDF parsing & regex extraction
-├── security/
-│   ├── test_idor_protection.py    # Cross-tenant data isolation
-│   ├── test_auth_validation.py    # Missing, expired, malformed JWTs
-│   ├── test_file_upload_sec.py    # File size & extension validation
-│   └── test_rate_limiting.py      # IP rate limiter enforcement
-└── api/
-    ├── test_cards_api.py          # Card CRUD & ownership
-    ├── test_transactions_api.py   # Transaction CRUD & category matching
-    └── test_optimization_api.py   # Recommendation endpoint
+├── unit/                                        # 40 tests
+│   ├── test_reward_engine.py                   # 12 · Decimal precision, caps, exclusions, tie-breaking
+│   ├── test_financial_health.py                #  1 · recurring-subscription detection
+│   ├── test_multilingual_assistant.py          #  1 · grounded English / Hindi / Kannada responses
+│   ├── test_wallet_offers_utilization.py       #  5 · wallet search & updates, duplicates, offer filters, channel-aware utilisation
+│   ├── test_hybrid_offer_discovery.py          #  8 · discovery pipeline, quarantine, admin RBAC & review, material changes, live probes
+│   └── test_offer_ingestion_infrastructure.py  # 13 · source registry, HTML/PDF/partner/manual channels, validation, freshness, retries
+├── security/                                    # 34 tests
+│   ├── test_security_audit.py                  #  4 · unauthenticated & invalid/expired JWTs, IDOR isolation, upload validation
+│   ├── test_extended_audit.py                  #  5 · security headers, CORS preflight, input validation, prompt injection, document verification
+│   ├── test_privacy_gateway.py                 # 13 · PAN/CVV/OTP/Aadhaar/account redaction, minimisation, consent, injection, audit logging
+│   ├── test_ai_data_egress_audit.py            #  8 · captured provider payloads, consent lifecycle, cross-user isolation, PII-free audit logs
+│   └── test_gemini_smoke_test.py               #  4 · live Gemini smoke call, retired-model rejection, provider-outage fallback, aliases
+├── api/
+│   └── test_e2e_flow.py                        #  1 · full application journey through the HTTP API
+└── probe_sources.py                             # manual script (not a test) to probe offer sources
 ```
+
+### Network-dependent tests
+
+`test_hybrid_offer_discovery.py`, `test_offer_ingestion_infrastructure.py` and `test_gemini_smoke_test.py::test_live_gemini_endpoint_smoke_test` include tests that make **live HTTP requests** to bank, network and merchant websites and assert on their current behaviour (HTTP status, `robots.txt`, WAF responses). They can fail offline or when a third-party site changes.
+
+Known case (verified 2026-11-29): `test_html_ingestion_channel_and_waf_boundaries` expects `https://www.rupay.co.in/rupay-offers` to be disallowed by `robots.txt`. The site now answers `robots.txt` with an Akamai `403 Access Denied`. The HTML channel only parses `robots.txt` on HTTP 200 and otherwise proceeds, consistent with RFC 9309's treatment of 4xx responses, so the assertion fails although the code is unchanged. Treat this as an environment signal, not a regression; a hermetic version of the test would mock the HTTP layer.
 
 ---
 
